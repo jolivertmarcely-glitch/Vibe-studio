@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "BLURRR STUDIO",
+    "slug": "blurrr-studio",
+    "scheme": "blurrrstudio",
+    "version": "1.5.0",
+    "orientation": "default",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "studio.blurrr.mobile",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "BLURRR STUDIO utilise ta photothèque pour importer les médias dans tes montages."
+      }
+    },
+    "android": {
+      "package": "studio.blurrr.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#090812"
+      },
+      "permissions": [
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO",
+        "READ_MEDIA_AUDIO"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-image-picker",
+      "expo-document-picker",
+      "expo-video"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

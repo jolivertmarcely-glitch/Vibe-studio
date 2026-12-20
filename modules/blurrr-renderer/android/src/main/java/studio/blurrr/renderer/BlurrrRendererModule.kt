@@ -9,6 +9,7 @@ import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.Transformer
+import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
@@ -31,12 +32,12 @@ class BlurrrRendererModule : Module() {
       readMediaInfo(context, inputUri)
     }
 
-    AsyncFunction("exportClip") { inputUri: String, trimStart: Double, trimEnd: Double? ->
+    AsyncFunction("exportClip") Coroutine { inputUri: String, trimStart: Double, trimEnd: Double? ->
       val context = appContext.reactContext ?: throw Exception("Contexte Android indisponible.")
       exportSingleClip(context, inputUri, trimStart, trimEnd)
     }
 
-    AsyncFunction("exportTimeline") { plan: Map<String, Any?> ->
+    AsyncFunction("exportTimeline") Coroutine { plan: Map<String, Any?> ->
       val context = appContext.reactContext ?: throw Exception("Contexte Android indisponible.")
       exportTimeline(context, plan)
     }

@@ -5,10 +5,12 @@
   },
   "build": {
     "development": {
+      "node": "22.14.0",
       "developmentClient": true,
       "distribution": "internal"
     },
     "preview": {
+      "node": "22.14.0",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
@@ -16,6 +18,7 @@
       "channel": "preview"
     },
     "production": {
+      "node": "22.14.0",
       "autoIncrement": true,
       "android": {
         "buildType": "app-bundle"

@@ -48,6 +48,15 @@ export function easeProgress(t: number, easing: EasingType = 'linear', bezier?: 
     case 'easeIn': return x * x;
     case 'easeOut': return 1 - (1 - x) * (1 - x);
     case 'easeInOut': return x < 0.5 ? 2 * x * x : 1 - ((-2 * x + 2) ** 2) / 2;
+    case 'elastic': return x === 0 || x === 1 ? x : -(2 ** (10 * x - 10)) * Math.sin((x * 10 - 10.75) * (2 * Math.PI / 3));
+    case 'bounce': {
+      const n = 7.5625, d = 2.75;
+      if (x < 1 / d) return n * x * x;
+      if (x < 2 / d) { const shifted = x - 1.5 / d; return n * shifted * shifted + 0.75; }
+      if (x < 2.5 / d) { const shifted = x - 2.25 / d; return n * shifted * shifted + 0.9375; }
+      const shifted = x - 2.625 / d;
+      return n * shifted * shifted + 0.984375;
+    }
     case 'bezier': return cubicBezierProgress(x, bezier ?? [0.25, 0.1, 0.25, 1]);
     default: return x;
   }
@@ -103,19 +112,51 @@ export function sourceTimeAtTimelineTime(clip: Clip, timelineLocalTime: number):
   const points = [...(clip.speedCurve ?? [])].filter(p => Number.isFinite(p.time) && Number.isFinite(p.speed) && p.speed > 0).sort((a, b) => a.time - b.time);
   if (!points.length) return clamp(t * Math.max(0.05, clip.speed ?? 1), 0, clip.duration);
   const base = Math.max(0.05, clip.speed ?? 1);
-  const speedAt = (time: number) => {
-    const next = points.find(p => p.time >= time);
-    const prev = [...points].reverse().find(p => p.time <= time);
-    if (!prev) return next?.speed ?? base;
-    if (!next || next.time === prev.time) return prev.speed;
-    const ratio = easeProgress((time - prev.time) / (next.time - prev.time), next.easing ?? 'linear');
-    return prev.speed + (next.speed - prev.speed) * ratio;
-  };
   const steps = Math.max(1, Math.ceil(t * 60));
   const dt = t / steps;
   let source = 0;
-  for (let i = 0; i < steps; i++) source += (speedAt(i * dt) + speedAt((i + 1) * dt)) * 0.5 * dt;
+  for (let i = 0; i < steps; i++) {
+    source += (
+      speedAtTimeFromPoints(points, base, i * dt) +
+      speedAtTimeFromPoints(points, base, (i + 1) * dt)
+    ) * 0.5 * dt;
+  }
   return clamp(source, 0, clip.duration);
+}
+
+function speedAtTimeFromPoints(points: NonNullable<Clip['speedCurve']>, base: number, time: number): number {
+  let next: NonNullable<Clip['speedCurve']>[number] | undefined;
+  let previous: NonNullable<Clip['speedCurve']>[number] | undefined;
+  for (const point of points) {
+    if (point.time <= time) previous = point;
+    if (point.time >= time) {
+      next = point;
+      break;
+    }
+  }
+  if (!previous) return next?.speed ?? base;
+  if (!next || next.time === previous.time) return previous.speed;
+  const ratio = easeProgress((time - previous.time) / (next.time - previous.time), next.easing ?? 'linear', next.bezier);
+  return previous.speed + (next.speed - previous.speed) * ratio;
+}
+
+export function speedAtTimelineTime(clip: Clip, timelineLocalTime: number): number {
+  const points = [...(clip.speedCurve ?? [])]
+    .filter(point => Number.isFinite(point.time) && Number.isFinite(point.speed) && point.speed > 0)
+    .sort((a, b) => a.time - b.time);
+  return speedAtTimeFromPoints(points, Math.max(0.05, clip.speed ?? 1), Math.max(0, timelineLocalTime));
+}
+
+export function timelineTimeAtSourceTime(clip: Clip, sourceTime: number): number {
+  const target = clamp(sourceTime, 0, clip.duration);
+  let low = 0;
+  let high = timelineDurationForClip(clip);
+  for (let iteration = 0; iteration < 28; iteration++) {
+    const middle = (low + high) / 2;
+    if (sourceTimeAtTimelineTime(clip, middle) < target) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
 }
 
 /** Linear audio envelope (0..1) evaluated in source-clip seconds. */

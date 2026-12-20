@@ -1,7 +1,11 @@
 package studio.blurrr.renderer
 
 import android.content.Context
+import android.content.ContentValues
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.transformer.EditedMediaItem
@@ -30,6 +34,11 @@ class BlurrrRendererModule : Module() {
     AsyncFunction("getMediaInfo") { inputUri: String ->
       val context = appContext.reactContext ?: throw Exception("Contexte Android indisponible.")
       readMediaInfo(context, inputUri)
+    }
+
+    AsyncFunction("saveToGallery") Coroutine { inputUri: String ->
+      val context = appContext.reactContext ?: throw Exception("Contexte Android indisponible.")
+      saveToGallery(context, inputUri)
     }
 
     AsyncFunction("exportClip") Coroutine { inputUri: String, trimStart: Double, trimEnd: Double? ->
@@ -167,6 +176,37 @@ class BlurrrRendererModule : Module() {
       return mapOf("duration" to durationMs / 1000.0, "width" to width, "height" to height)
     } finally {
       retriever.release()
+    }
+  }
+
+  private fun saveToGallery(context: Context, input: String): String {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+      throw Exception("L’enregistrement direct dans la galerie nécessite Android 10 ou une version ultérieure.")
+    }
+    val sourceUri = Uri.parse(input)
+    if (sourceUri.scheme != "file") throw Exception("Le fichier MP4 à enregistrer doit être un fichier local.")
+    val source = File(sourceUri.path ?: throw Exception("Chemin du fichier MP4 manquant."))
+    if (!source.isFile) throw Exception("Le fichier MP4 exporté est introuvable.")
+
+    val values = ContentValues().apply {
+      put(MediaStore.Video.Media.DISPLAY_NAME, "BLURRR-${System.currentTimeMillis()}.mp4")
+      put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+      put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/BLURRR Studio")
+      put(MediaStore.Video.Media.IS_PENDING, 1)
+    }
+    val resolver = context.contentResolver
+    val destination = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
+      ?: throw Exception("Impossible de créer le fichier MP4 dans la galerie.")
+    try {
+      val output = resolver.openOutputStream(destination)
+        ?: throw Exception("Impossible d’ouvrir le fichier MP4 de la galerie.")
+      source.inputStream().use { inputStream -> output.use { inputStream.copyTo(it) } }
+      val completed = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
+      resolver.update(destination, completed, null, null)
+      return destination.toString()
+    } catch (error: Exception) {
+      resolver.delete(destination, null, null)
+      throw error
     }
   }
 

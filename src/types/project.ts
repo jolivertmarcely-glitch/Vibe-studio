@@ -1,7 +1,7 @@
 export type MediaKind = 'video' | 'image' | 'audio';
 export type TrackKind = 'video' | 'audio' | 'overlay';
 export type TransformValues = { scale: number; rotation: number; opacity: number; x: number; y: number };
-export type EasingType = 'linear' | 'hold' | 'easeIn' | 'easeOut' | 'easeInOut' | 'bezier';
+export type EasingType = 'linear' | 'hold' | 'easeIn' | 'easeOut' | 'easeInOut' | 'elastic' | 'bounce' | 'bezier';
 export type Keyframe = {
   id: string;
   time: number;
@@ -11,7 +11,7 @@ export type Keyframe = {
   /** Cubic Bézier control points [x1, y1, x2, y2], each in 0..1. */
   bezier?: [number, number, number, number];
 };
-export type SpeedPoint = { time: number; speed: number; easing?: EasingType };
+export type SpeedPoint = { time: number; speed: number; easing?: EasingType; bezier?: [number, number, number, number] };
 export type ColorAdjustments = {
   brightness: number; contrast: number; saturation: number; temperature: number;
   exposure?: number; highlights?: number; shadows?: number; tint?: number;

@@ -14,6 +14,7 @@ type NativeRendererModule = {
   exportClip(uri: string, trimStart?: number, trimEnd?: number): Promise<NativeClipExport>;
   exportTimeline?(plan: Record<string, unknown>): Promise<NativeTimelineExport>;
   getMediaInfo(uri: string): Promise<NativeMediaInfo>;
+  saveToGallery?(uri: string): Promise<string>;
 };
 
 let nativeModule: NativeRendererModule | null = null;
@@ -64,5 +65,18 @@ export async function exportNativeTimeline(plan: Record<string, unknown>): Promi
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Erreur inconnue.';
     throw new Error(`Export multipiste impossible : ${message}`);
+  }
+}
+
+/** Copies a completed native MP4 into the Android shared Movies collection. */
+export async function saveNativeVideoToGallery(uri: string): Promise<string> {
+  if (!uri?.trim()) throw new Error('Fichier MP4 manquant.');
+  try {
+    const save = getModule().saveToGallery;
+    if (!save) throw new Error('L’enregistrement dans la galerie n’est pas disponible sur cette plateforme.');
+    return await save(uri);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Erreur inconnue.';
+    throw new Error(`Impossible d’enregistrer le MP4 dans la galerie : ${message}`);
   }
 }
